@@ -9,10 +9,6 @@ on:
         required: false
         type: string
         default: "full" # values: pr | full | weekly
-    outputs:
-      artifacts_url:
-        description: "URL to retrieve build artifacts"
-        value: ${{ jobs.create-output.outputs.url }}
 
 permissions:
   contents: read
