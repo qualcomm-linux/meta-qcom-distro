@@ -9,12 +9,25 @@ do_install:append:qcom-distro() {
 
 FILES:${PN}-apps:append:qcom-distro = " ${datadir}/qdemo/weston-qdemo-launcher.ini"
 
-pkg_postinst_ontarget:${PN}-apps:qcom-distro() {
-    cat /usr/share/qdemo/weston-qdemo-launcher.ini >> /etc/xdg/weston/weston.ini
+# The launcher entry is appended to weston.ini, which weston-init installs:
+# make sure weston-init is installed first.
+RDEPENDS:${PN}-apps:append:qcom-distro = " weston-init"
+
+pkg_postinst:${PN}-apps:qcom-distro() {
+    weston_config="$D${sysconfdir}/xdg/weston/weston.ini"
+    [ -f "$weston_config" ] || exit 1
+
+    # Add the entry only once, also when the package is installed again
+    if ! grep -Fqx "path=${bindir}/Qdemo" "$weston_config"; then
+        cat "$D${datadir}/qdemo/weston-qdemo-launcher.ini" >> "$weston_config"
+    fi
 }
 
-pkg_postrm_ontarget:${PN}-apps:qcom-distro() {
-    if [ -f /etc/xdg/weston/weston.ini ]; then
-        sed -i '/^$/{N;N;N; /^\n\[launcher\]\nicon=\/usr\/share\/qdemo\/Qdemo.png\npath=\/usr\/bin\/Qdemo$/d}' /etc/xdg/weston/weston.ini
+pkg_prerm:${PN}-apps:qcom-distro() {
+    weston_config="${sysconfdir}/xdg/weston/weston.ini"
+
+    # Remove the launcher block that pkg_postinst added, with its empty line
+    if [ -f "$weston_config" ]; then
+        sed -i ':a;N;$!ba;s#\n\n\[launcher\]\nicon=${datadir}/qdemo/Qdemo\.png\npath=${bindir}/Qdemo\(\n\|$\)#\1#' "$weston_config"
     fi
 }
