@@ -63,6 +63,7 @@ jobs:
     needs: kas-setup
     if: github.repository_owner == 'qualcomm-linux'
     runs-on: [self-hosted, qcom-u2404, amd64]
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v6
         with:
