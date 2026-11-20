@@ -1,0 +1,47 @@
+From 45b09d93ded87a56ad748dc88bf9d61c7ed859d0 Mon Sep 17 00:00:00 2001
+From: Niranjan Reddy Mekala <nirameka@qti.qualcomm.com>
+Date: Mon, 30 Nov 2026 15:48:47 -0800
+Subject: [PATCH] virt: allow libvirt to unmount /dev in QEMU namespaces
+
+Libvirt creates a private mount namespace while setting up a
+QEMU domain. The namespace initially contains the existing
+/dev mount tree.
+
+During namespace setup, qemuDomainUnshareNamespace() preserves
+mounts below /dev and explicitly detaches the inherited /dev
+mount with:
+
+  umount2("/dev", MNT_DETACH)
+
+This operation results in an SELinux denial for virtd_t when
+/dev is labeled device_t:
+
+  avc: denied { unmount } for comm="rpc-libvirtd"
+  scontext=system_u:system_r:virtd_t:s0
+  tcontext=system_u:object_r:device_t:s0
+  tclass=filesystem
+
+Allow virtd_t to unmount the device filesystem using the
+existing dev_unmount_fs() interface.
+
+Upstream-Status: Backport [https://github.com/SELinuxProject/refpolicy/commit/4643998d0c60999be10dbc626aa780ba60d60c25]
+Signed-off-by: Niranjan Reddy Mekala <nirameka@qti.qualcomm.com>
+---
+ policy/modules/services/virt.te | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/policy/modules/services/virt.te b/policy/modules/services/virt.te
+index 0b64645e5..ee0c372b5 100644
+--- a/policy/modules/services/virt.te
++++ b/policy/modules/services/virt.te
+@@ -641,6 +641,7 @@ dev_relabel_generic_usb_dev(virtd_t)
+ dev_relabel_all_dev_nodes(virtd_t)
+ dev_relabel_generic_symlinks(virtd_t)
+ dev_mounton(virtd_t)
++dev_unmount_fs(virtd_t)
+ 
+ domain_use_interactive_fds(virtd_t)
+ domain_read_all_domains_state(virtd_t)
+-- 
+2.43.0
+
