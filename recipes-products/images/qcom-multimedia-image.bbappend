@@ -42,7 +42,19 @@ INCOMPATIBLE_LICENSE_EXCEPTIONS = "\
     firmware-qcom-boot-qrb2210-rb1:LICENSE.qcom \
     firmware-qcom-boot-shikra:LICENSE.qcom-2 \
     firmware-qcom-boot-sm8750:LICENSE.qcom-2 \
-    qtee-tas:LICENSE.qcom-2 \
+    qtee-tas-glymur:LICENSE.qcom-2 \
+    qtee-tas-hamoa:LICENSE.qcom-2 \
+    qtee-tas-kaanapali:LICENSE.qcom-2 \
+    qtee-tas-mahua:LICENSE.qcom-2 \
+    qtee-tas-nord:LICENSE.qcom-2 \
+    qtee-tas-purwa:LICENSE.qcom-2 \
+    qtee-tas-qcm2290:LICENSE.qcom-2 \
+    qtee-tas-qcm6490:LICENSE.qcom-2 \
+    qtee-tas-qcs615:LICENSE.qcom-2 \
+    qtee-tas-qcs8300:LICENSE.qcom-2 \
+    qtee-tas-qcs9100:LICENSE.qcom-2 \
+    qtee-tas-shikra:LICENSE.qcom-2 \
+    qtee-tas-sm8750:LICENSE.qcom-2 \
     trusted-firmware-a-qcom:LICENSE.qcom \
     trusted-firmware-a-qcom-rb3gen2:LICENSE.qcom \
 "
