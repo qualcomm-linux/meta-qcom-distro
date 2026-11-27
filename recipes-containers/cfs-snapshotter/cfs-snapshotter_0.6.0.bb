@@ -11,7 +11,7 @@ SRC_URI = "git://${GO_IMPORT}.git;protocol=https;branch=main;tag=v${PV};destsuff
            file://containerd-config.toml \
            file://docker-cfs-snapshotter.conf \
           "
-SRCREV = "8762ca91808c9b2ad7d10e14fbfc3b774c11df22"
+SRCREV = "4cb002b46ba3321bc170b45b73888022b7b97cad"
 require ${BPN}-go-mods.inc
 
 inherit go-mod go-mod-update-modules systemd
@@ -29,8 +29,10 @@ GOBUILDFLAGS:append = " ${@{'required': '-tags=ocicfs_verity_required', 'auto': 
 
 PACKAGECONFIG ??= ""
 # docker-default: select cfs via a docker.service drop-in; leave daemon.json
-# to the user. Images pulled with another driver no longer show up. Otherwise
-# keep Docker's default; select cfs with ctr --snapshotter cfs or daemon.json.
+# to the user. Images pulled with another driver no longer show up. Docker
+# applies layers through containerd's diff service, so also make cfs-diff its
+# first differ. Otherwise keep Docker's and containerd's defaults, so pulls do
+# not depend on the cfs service; select cfs with ctr --snapshotter cfs.
 PACKAGECONFIG[docker-default] = ""
 # preloaded: serve only images stored by ocicfs.
 PACKAGECONFIG[preloaded] = ",,,ocicfs"
@@ -54,6 +56,8 @@ do_install() {
     if ${@bb.utils.contains('PACKAGECONFIG', 'docker-default', 'true', 'false', d)}; then
         install -Dm 0644 ${UNPACKDIR}/docker-cfs-snapshotter.conf \
             ${D}${systemd_system_unitdir}/docker.service.d/cfs-snapshotter.conf
+        install -Dm 0644 ${S}/src/${GO_IMPORT}/docs/containerd-cfs-diff-default.toml \
+            ${D}${sysconfdir}/containerd/conf.d/containerd-cfs-diff-default.toml
     fi
 }
 
@@ -63,6 +67,7 @@ CONFFILES:${PN} = " \
     ${sysconfdir}/default/cfs-snapshotter \
     ${sysconfdir}/containerd/config.toml \
     ${sysconfdir}/containerd/conf.d/containerd-cfs.toml \
+    ${@bb.utils.contains('PACKAGECONFIG', 'docker-default', '${sysconfdir}/containerd/conf.d/containerd-cfs-diff-default.toml', '', d)} \
 "
 
 # containerd loads the snapshotter; pulls need mkcomposefs.
