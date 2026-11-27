@@ -62,6 +62,8 @@ do_install() {
 }
 
 SYSTEMD_SERVICE:${PN} = "cfs-snapshotter.service"
+# No SELinux policy for the daemon: do not enable it on SELinux builds.
+SYSTEMD_AUTO_ENABLE:${PN} = "${@bb.utils.contains('DISTRO_FEATURES', 'selinux', 'disable', 'enable', d)}"
 FILES:${PN} += "${systemd_system_unitdir}/docker.service.d"
 CONFFILES:${PN} = " \
     ${sysconfdir}/default/cfs-snapshotter \
