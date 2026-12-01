@@ -8,7 +8,7 @@ GO_IMPORT = "github.com/foundriesio/ocicfs"
 GO_INSTALL = "${GO_IMPORT}/cmd/ocicfs"
 
 SRC_URI = "git://${GO_IMPORT}.git;protocol=https;branch=main;tag=v${PV};destsuffix=${GO_SRCURI_DESTSUFFIX}"
-SRCREV = "46a73d4597ace6d22c07a43433d915c76082294b"
+SRCREV = "b7e6fff050e8ba570e4ff3410c8989a8f5232e7c"
 require ${BPN}-go-mods.inc
 
 inherit go-mod go-mod-update-modules
