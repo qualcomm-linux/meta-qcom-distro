@@ -31,7 +31,6 @@ CORE_IMAGE_BASE_INSTALL += " \
     pipewire-pulse \
     pipewire-spa-tools \
     pipewire-tools \
-    pulseaudio-pactl \
     quickboot-camera-camss \
     tensorflow-lite-tools \
     thermald \

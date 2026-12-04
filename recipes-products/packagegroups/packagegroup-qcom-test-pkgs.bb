@@ -18,7 +18,6 @@ RDEPENDS:${PN} = "\
     media-ctl \
     opencv-apps \
     openssh-sftp-server \
-    pulseaudio-misc \
     python3-dbus \
     rng-tools \
     sigma-dut \
