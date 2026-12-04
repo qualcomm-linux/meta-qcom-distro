@@ -6,8 +6,11 @@
 
 [Unit]
 Description=QuickBoot Audio Readiness Test
+DefaultDependencies=no
 Requires=pipewire.service
 After=pipewire.service
+Conflicts=shutdown.target
+Before=shutdown.target
 
 [Service]
 Type=oneshot

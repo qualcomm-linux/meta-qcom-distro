@@ -7,8 +7,11 @@
 
 [Unit]
 Description=QuickBoot CAMX Camera-to-Framebuffer Preview Test
+DefaultDependencies=no
 Requires=qti-cam-server.service
 After=qti-cam-server.service
+Conflicts=shutdown.target
+Before=shutdown.target
 
 [Service]
 Type=simple
