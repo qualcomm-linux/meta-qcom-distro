@@ -35,3 +35,5 @@ CORE_IMAGE_BASE_INSTALL:append = " \
 "
 
 TOOLCHAIN_HOST_TASK:append = " nativesdk-protobuf-compiler"
+TOOLCHAIN_HOST_TASK:append = " nativesdk-gobject-introspection-tools nativesdk-gobject-introspection-dev nativesdk-protobuf-compiler"
+TOOLCHAIN_TARGET_TASK:append = " gobject-introspection-tools"
