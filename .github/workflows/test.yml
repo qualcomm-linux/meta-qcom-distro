@@ -53,8 +53,8 @@ jobs:
       LAVATOKEN: ${{ secrets.LAVATOKEN }}
     with:
       build_id: "${{ inputs.build_id }}"
-      devices: "iq-8275-evk,iq-9075-evk,iq-x7181-evk,qcm6490-idp,qcs615-ride,rb3gen2-core-kit,qcs8300-ride-sx,qcs9100-ride-sx,qcom-armv8a,qcom-armv7a,rb1-core-kit"
-      devices_premerge: "iq-9075-evk,qcs615-ride,rb3gen2-core-kit,qcs8300-ride-sx,qcs9100-ride-sx,rb1-core-kit"
+      devices: "iq-8275-evk,iq-9075-evk,iq-x7181-evk,qcm6490-idp,rb3gen2-core-kit,qcom-armv8a,qcom-armv7a,rb1-core-kit"
+      devices_premerge: "iq-9075-evk,rb3gen2-core-kit,rb1-core-kit"
       project_name: "meta-qcom-distro"
       distro_name: "qcom-distro"
       lava_test_plans_ref: "${{ needs.prepare-env.outputs.lava-test-plans-ref }}"
@@ -74,8 +74,8 @@ jobs:
       LAVATOKEN: ${{ secrets.LAVATOKEN }}
     with:
       build_id: "${{ inputs.build_id }}"
-      devices: "iq-8275-evk,iq-9075-evk,iq-x7181-evk,qcm6490-idp,qcs615-ride,rb3gen2-core-kit,qcs8300-ride-sx,qcs9100-ride-sx,qcom-armv8a,rb1-core-kit"
-      devices_premerge: "iq-9075-evk,qcs615-ride,rb3gen2-core-kit,qcs8300-ride-sx,qcs9100-ride-sx,rb1-core-kit"
+      devices: "iq-8275-evk,iq-9075-evk,iq-x7181-evk,qcm6490-idp,rb3gen2-core-kit,qcom-armv8a,rb1-core-kit"
+      devices_premerge: "iq-9075-evk,rb3gen2-core-kit,rb1-core-kit"
       project_name: "meta-qcom-distro"
       distro_name: "qcom-distro"
       distro_suffix: "_linux-qcom-next"

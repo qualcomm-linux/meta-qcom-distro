@@ -210,9 +210,6 @@ jobs:
           - kaanapali-mtp
           - qcm6490-idp
           - qcom-armv8a
-          - qcs615-ride
-          - qcs8300-ride-sx
-          - qcs9100-ride-sx
           - rb1-core-kit
           - rb3gen2-core-kit
           - sm8750-mtp
@@ -329,7 +326,7 @@ jobs:
                 type: default
                 dirname: ""
                 yamlfile: ""
-          - machine: qcs615-ride
+          - machine: iq-615-evk
             distro:
                 name: qcom-distro
                 yamlfile: ':ci/qcom-distro.yml'
