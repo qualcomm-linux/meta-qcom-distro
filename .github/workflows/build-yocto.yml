@@ -329,7 +329,7 @@ jobs:
                 type: default
                 dirname: ""
                 yamlfile: ""
-          - machine: qcs615-ride
+          - machine: iq-615-evk
             distro:
                 name: qcom-distro
                 yamlfile: ':ci/qcom-distro.yml'
