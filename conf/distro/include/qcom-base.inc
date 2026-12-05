@@ -1,6 +1,6 @@
 DISTRO_NAME = "Qualcomm Linux Reference Distro"
 
-DISTRO_VERSION = "2.1"
+DISTRO_VERSION = "2.2"
 
 # SDK variables.
 SDK_VERSION = "${DISTRO_VERSION}"
