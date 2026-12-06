@@ -16,6 +16,7 @@ DISTROOVERRIDES =. "${@ 'qcom-distro:' if d.getVar('DISTRO') != 'qcom-distro' el
 DISTRO_FEATURES:append = " \
     efi \
     glvnd \
+    gobject-introspection-data \
     kvm \
     minidebuginfo \
     opencl \
