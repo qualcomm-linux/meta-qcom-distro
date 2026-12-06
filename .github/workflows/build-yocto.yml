@@ -48,7 +48,7 @@ jobs:
           ${KAS_CONTAINER} lock --update ci/base.yml:ci/qcom-distro.yml
 
       - name: Upload kas
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: kas
           if-no-files-found: error
