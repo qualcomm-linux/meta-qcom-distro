@@ -18,7 +18,7 @@ LIC_FILES_CHKSUM += "\
     file://pkg/mod/github.com/containerd/typeurl/v2@v2.3.0/LICENSE;md5=1269f40c0d099c21a871163984590d89;spdx=Apache-2.0 \
     file://pkg/mod/github.com/distribution/reference@v0.6.0/LICENSE;md5=d2794c0df5b907fdace235a619d80314;spdx=Apache-2.0 \
     file://pkg/mod/github.com/erofs/go-erofs@v0.3.2/LICENSE;md5=99a1c96ae77308830fd0dbe612a95e42;spdx=Apache-2.0 \
-    file://pkg/mod/github.com/foundriesio/ocicfs@v0.5.1/LICENSE;md5=3e50796147bee776fba45230e96f618b;spdx=Apache-2.0 \
+    file://pkg/mod/github.com/foundriesio/ocicfs@v0.6.0/LICENSE;md5=3e50796147bee776fba45230e96f618b;spdx=Apache-2.0 \
     file://pkg/mod/github.com/klauspost/compress@v1.20.3/LICENSE;md5=d0fd9ebda39468b51ff4539c9fbb13a8;spdx=BSD-3-Clause \
     file://pkg/mod/github.com/klauspost/compress@v1.20.3/internal/snapref/LICENSE;md5=b8b79c7d4cda128290b98c6a21f9aac6;spdx=BSD-3-Clause \
     file://pkg/mod/github.com/klauspost/compress@v1.20.3/zstd/internal/xxhash/LICENSE.txt;md5=802da049c92a99b4387d3f3d91b00fa9;spdx=MIT \

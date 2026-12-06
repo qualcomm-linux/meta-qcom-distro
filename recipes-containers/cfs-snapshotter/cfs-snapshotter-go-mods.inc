@@ -16,7 +16,7 @@ SRC_URI += "\
     gomod://github.com/containerd/typeurl/v2;version=v2.3.0;sha256sum=243aa4979ace10e7aff8300ccc32beb72460fb0afb1c9a51a72b79e0f4e1be22 \
     gomod://github.com/distribution/reference;version=v0.6.0;sha256sum=08232852a7a908263599777daab50e4306bd877e2467df036206367496122bcc \
     gomod://github.com/erofs/go-erofs;version=v0.3.2;sha256sum=4aebe1eea7cae22d1351a71e0b818cddc8622e6fe8b342a72b06454345b2c3f2 \
-    gomod://github.com/foundriesio/ocicfs;version=v0.5.1;sha256sum=7d0bc1c2454402a0cdd08d409558fa812aa1b841fe53d4e2ae731ad84b7dbf6f \
+    gomod://github.com/foundriesio/ocicfs;version=v0.6.0;sha256sum=e7e4830c5f768ec009ff3bffe62ed6d3d4f509ebae49a8d3bfc89a043d2312ba \
     gomod://github.com/klauspost/compress;version=v1.20.3;sha256sum=1eb710a814c44bf21332a512a19f496fb5c489ca8eb72244bb9c49f80900848f \
     gomod://github.com/moby/sys/mountinfo;version=v0.7.2;sha256sum=94f79687bc3b72ca4cc60fafda851454fefc0ef04bdb4499e8c7c2b2e231b5d3 \
     gomod://github.com/moby/sys/userns;version=v0.2.1;sha256sum=fd69e7793f9753dc0e5b6c6f600ebbbf3b613d5356fe862110fe811e6544f746 \
