@@ -1,0 +1,34 @@
+From edf6748ada61f2c86a2787050fa18242a71e0221 Mon Sep 17 00:00:00 2001
+From: Wenwen Fu <wenwfu@qti.qualcomm.com>
+Date: Thu, 3 Dec 2026 23:41:50 +0800
+Subject: [PATCH] zram: trigger udev after initializing swap
+
+When zram is initialized before real-root coldplug, systemd may still
+wait for udev to discover the device before activating swap. The initial
+capacity change from zero does not emit a change event. Trigger one
+after zram-swap-init completes so udev can process the initialized
+device earlier. Ignore trigger failures to retain the coldplug fallback.
+
+On rb3gen2-core-kit, median times after real-root PID1 startup decreased
+from 2.66 s to 1.71 s for zram device readiness and from 2.68 s to 1.78
+s for swap activation in alternating warm boots.
+
+AI-Generated: Uses Codex (GPT-6)
+Signed-off-by: Wenwen Fu <wenwfu@qti.qualcomm.com>
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+Upstream-Status: Backport [https://github.com/openembedded/meta-openembedded/commit/edf6748ada61f2c86a2787050fa18242a71e0221]
+---
+ zram-swap.service | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/zram-swap.service b/zram-swap.service
+index a4dc9514e69..502a560ab6d 100644
+--- a/zram-swap.service
++++ b/zram-swap.service
+@@ -7,4 +7,6 @@ Type=oneshot
+ RemainAfterExit=yes
+ TimeoutStartSec=30sec
+ ExecStart=@LIBEXECDIR@/zram-swap-init /dev/zram0
++# Trigger device discovery after the swap signature is written.
++ExecStartPost=-@BASE_BINDIR@/udevadm trigger --action=change /sys/block/zram0
+ ExecStop=@LIBEXECDIR@/zram-swap-deinit /dev/zram0
