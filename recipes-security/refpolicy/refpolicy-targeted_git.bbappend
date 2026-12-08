@@ -8,6 +8,9 @@ SRC_URI:append:qcom-distro = " \
     file://0005-xdg-Add-interface-for-mounting-on-Downloads-director.patch \
     file://0006-docker-Add-tunable-for-mounting-on-XDG-Downloads-dir.patch \
     file://0007-container-Allow-access-to-etc-cdi-for-CDI-configurat.patch \
+    file://0008-container-Label-run-cdi-as-container_runtime_t.patch \
+    file://0009-docker-allow-dockerd-to-connect-to-pipewire.patch \
+    file://0010-pipewire-add-policy-for-PipeWire-multimedia-daemon.patch \
 "
 
 # Enable Docker-related SELinux booleans when the virtualization distro feature is enabled.
