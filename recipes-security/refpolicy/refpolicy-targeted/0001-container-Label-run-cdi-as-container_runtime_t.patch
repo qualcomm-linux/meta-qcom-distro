@@ -1,0 +1,52 @@
+From 6fbd66150ea407a697922da73bb3515bc4cc61d8 Mon Sep 17 00:00:00 2001
+From: Kemal Rasim Sh <kshakir@qti.qualcomm.com>
+Date: Tue, 1 Dec 2026 16:14:19 +0200
+Subject: [PATCH 1/1] container: Label /run/cdi as container_runtime_t
+
+The Container Device Interface (CDI) specification defines two
+default locations for CDI specification files:
+
+  /etc/cdi
+  /run/cdi
+
+While /etc/cdi contains persistent CDI configuration and is labeled
+as container_config_t, the /run/cdi directory contains runtime-generated
+CDI specifications that are recreated dynamically and do not persist
+across reboots.
+
+Without a dedicated label, /run/cdi inherits the generic var_run_t
+type, preventing containerd from monitoring CDI specifications and
+resulting in denials such as:
+
+  avc: denied { watch } for pid=917 comm="containerd"
+  path="/run/cdi" dev="tmpfs" ino=5459
+  scontext=system_u:system_r:dockerd_t:s0
+  tcontext=system_u:object_r:var_run_t:s0
+  tclass=dir
+
+Label /run/cdi as container_runtime_t to match its runtime nature
+and allow container runtimes to access and monitor CDI specifications
+stored in the runtime CDI directory.
+
+Upstream-Status: Backport [https://github.com/SELinuxProject/refpolicy/pull/1295]
+
+Signed-off-by: Kemal Rasim Sh <kshakir@qti.qualcomm.com>
+---
+ policy/modules/services/container.fc | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/policy/modules/services/container.fc b/policy/modules/services/container.fc
+index fbeec81db..3944888f0 100644
+--- a/policy/modules/services/container.fc
++++ b/policy/modules/services/container.fc
+@@ -44,6 +44,7 @@ HOME_DIR/\.docker(/.*)?		gen_context(system_u:object_r:container_conf_home_t,s0)
+ /etc/docker(/.*)?		gen_context(system_u:object_r:container_config_t,s0)
+ /etc/containerd(/.*)?		gen_context(system_u:object_r:container_config_t,s0)
+ 
++/run/cdi(/.*)?		gen_context(system_u:object_r:container_runtime_t,s0)
+ /run/containers(/.*)?		gen_context(system_u:object_r:container_runtime_t,s0)
+ /run/crun(/.*)?		gen_context(system_u:object_r:container_runtime_t,s0)
+ /run/libpod(/.*)?		gen_context(system_u:object_r:container_runtime_t,s0)
+-- 
+2.43.0
+

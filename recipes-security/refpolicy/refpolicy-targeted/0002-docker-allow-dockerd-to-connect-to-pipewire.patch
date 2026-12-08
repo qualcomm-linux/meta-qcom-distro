@@ -1,0 +1,47 @@
+From f25d2311a830be56dbbd274c7196c680987478fd Mon Sep 17 00:00:00 2001
+From: Kemal Rasim Sh <kshakir@qti.qualcomm.com>
+Date: Wed, 2 Dec 2026 13:30:24 +0200
+Subject: [PATCH 2/2] docker: allow dockerd to connect to pipewire
+
+Extend the existing dockerd_connect_user_services
+tunable to include PipeWire support by adding:
+
+    pipewire_stream_connect(dockerd_t)
+
+This allows dockerd to communicate with PipeWire user
+session services when the tunable is enabled.
+
+The rule is wrapped in an optional_policy block so it
+is only applied when the PipeWire policy module is
+present.
+
+This brings PipeWire support in line with the existing
+PulseAudio and Wayland permissions.
+
+Upstream-Status: Backport [https://github.com/SELinuxProject/refpolicy/pull/1296]
+
+Signed-off-by: Kemal Rasim Sh <kshakir@qti.qualcomm.com>
+---
+ policy/modules/services/docker.te | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/policy/modules/services/docker.te b/policy/modules/services/docker.te
+index c038a7ba3..db6ee3c45 100644
+--- a/policy/modules/services/docker.te
++++ b/policy/modules/services/docker.te
+@@ -93,6 +93,12 @@ ifdef(`init_systemd',`
+ 	init_stop_generic_units(dockerd_t)
+ ')
+ 
++optional_policy(`
++	tunable_policy(`dockerd_connect_user_services',`
++		pipewire_stream_connect(dockerd_t)
++	')
++')
++
+ optional_policy(`
+ 	tunable_policy(`dockerd_connect_user_services',`
+ 		pulseaudio_stream_connect(dockerd_t)
+-- 
+2.43.0
+
