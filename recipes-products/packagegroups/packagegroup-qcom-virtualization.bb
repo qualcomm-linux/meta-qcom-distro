@@ -8,4 +8,5 @@ RDEPENDS:${PN} += " \
     libvirt-libvirtd \
     libvirt-virsh \
     qemu \
+    swtpm \
     "
