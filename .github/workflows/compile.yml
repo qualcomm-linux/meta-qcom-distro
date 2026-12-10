@@ -42,6 +42,10 @@ on:
       cache_dir:
         required: true
         type: string
+      timeout_minutes:
+        required: false
+        type: number
+        default: 480
 
 env:
   KAS_CLONE_DEPTH: 1
@@ -52,7 +56,7 @@ jobs:
   reusable_compile_job:
     if: inputs.enabled
     runs-on: [self-hosted, qcom-u2404, amd64]
-    timeout-minutes: 480
+    timeout-minutes: ${{ inputs.timeout_minutes }}
     name: ${{ inputs.name }}
     steps:
       - uses: actions/checkout@v6
