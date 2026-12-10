@@ -2,11 +2,17 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
 
 SRC_URI:append:qcom-distro = " file://dmaheap.conf"
 SRC_URI:append:qcom-distro = " file://pipewire-telephony-dbus.conf"
+SRC_URI:append:qcom-distro = " file://pam-rlimits.conf"
 
 do_install:append:qcom-distro() {
     install -d ${D}${systemd_system_unitdir}/pipewire.service.d
     install -m 0644 ${UNPACKDIR}/dmaheap.conf \
         ${D}${systemd_system_unitdir}/pipewire.service.d/dmaheap.conf
+    install -m 0644 ${UNPACKDIR}/pam-rlimits.conf \
+        ${D}${systemd_system_unitdir}/pipewire.service.d/pam-rlimits.conf
+    install -d ${D}${systemd_system_unitdir}/pipewire-pulse.service.d
+    install -m 0644 ${UNPACKDIR}/pam-rlimits.conf \
+        ${D}${systemd_system_unitdir}/pipewire-pulse.service.d/pam-rlimits.conf
     install -Dm 0644 ${UNPACKDIR}/pipewire-telephony-dbus.conf \
         ${D}${sysconfdir}/dbus-1/system.d/pipewire-telephony-dbus.conf
 }
