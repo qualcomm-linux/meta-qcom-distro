@@ -1,0 +1,195 @@
+From 8615375f6eede93db308bd530dcae3ca1093d693 Mon Sep 17 00:00:00 2001
+From: Zijun Hu <zijun.hu@oss.qualcomm.com>
+Date: Thu, 3 Dec 2026 04:09:43 -0800
+Subject: [PATCH] tools/test-runner: Add arm64 support with QEMU
+
+Add arm64 support by:
+- Using qemu-system-aarch64 with the virt machine to boot an arm64
+  guest kernel
+- Passing -cpu max or host, as the default virt CPU is 32-bit
+- Using earlycon and leaving out the x86-only options
+- Warning when /dev/kvm is not accessible, as QEMU then falls back
+  to TCG
+- Documenting that test-runner must be built for an architecture
+  compatible with both the host and the guest kernel
+
+Assisted-by: Claude:claude-opus-5-5
+Upstream-Status: Backport [https://git.kernel.org/pub/scm/bluetooth/bluez.git/commit/?id=8615375f6eed]
+---
+ doc/test-runner.rst | 18 ++++++++++-------
+ tools/test-runner.c | 49 ++++++++++++++++++++++++++++++++++++++-------
+ 2 files changed, 53 insertions(+), 14 deletions(-)
+
+diff --git a/doc/test-runner.rst b/doc/test-runner.rst
+index b5876e4f5108..35dee021d8a0 100644
+--- a/doc/test-runner.rst
++++ b/doc/test-runner.rst
+@@ -26,7 +26,10 @@ OPTIONS
+ :-P/--pcie=<qemu_args>: Provide PCIe device
+ :-q/--qemu=<path>: QEMU binary
+ :-H/--qemu-host-cpu: Use host CPU (requires KVM support)
+-:-k/--kernel=<image>: Kernel image (bzImage) or User Mode Linux binary
++:-k/--kernel=<image>: Kernel image or source tree path:
++
++    | x86: bzImage or User Mode Linux binary
++    | arm64: Image, Image.gz, vmlinuz.efi, uImage
+ :-F/--virtiofs[=<path>]: Path to virtiofsd, or no to disable virtio-fs
+ :-T/--time-travel: Run a User Mode Linux kernel on simulated time, with
+     btvirt as time travel calendar (default if the kernel supports it)
+@@ -38,12 +41,13 @@ OPTIONS
+ ARCHITECTURE
+ ============
+ 
+-**test-runner(1)** is both the launcher and the guest ``init``.  When run
+-normally it builds a QEMU command line and starts QEMU, replacing itself
+-with it unless it has to stay around to clean up after a ``virtiofsd`` or
+-a passed-through PCIe device.  The same binary is re-executed inside the
+-guest as PID 1, where it sets up the sandbox and runs the requested
+-command::
++**test-runner(1)** is both the launcher and the guest ``init``, so it must
++be built for an architecture compatible with both the host and the guest
++kernel, and fails otherwise.  When run normally it builds a QEMU command
++line and starts QEMU, replacing itself with it unless it has to stay
++around to clean up after a ``virtiofsd`` or a passed-through PCIe device.
++The same binary is re-executed inside the guest as PID 1, where it sets
++up the sandbox and runs the requested command::
+ 
+     ┌────────────────────────────────────────────────────────┐
+     │ test-runner (launcher)                                 │
+diff --git a/tools/test-runner.c b/tools/test-runner.c
+index fcf9621c3505..3c3c21269984 100644
+--- a/tools/test-runner.c
++++ b/tools/test-runner.c
+@@ -133,10 +133,15 @@ static void strv_cleanup(struct strv *s)
+ }
+ 
+ static const char *qemu_table[] = {
++#if defined(__aarch64__)
++	"qemu-system-aarch64",
++	"/usr/bin/qemu-system-aarch64",
++#else
+ 	"qemu-system-x86_64",
+ 	"qemu-system-i386",
+ 	"/usr/bin/qemu-system-x86_64",
+ 	"/usr/bin/qemu-system-i386",
++#endif
+ 	NULL
+ };
+ 
+@@ -155,11 +160,16 @@ static const char *find_qemu(void)
+ }
+ 
+ static const char *kernel_table[] = {
++#if defined(__aarch64__)
++	"Image",
++	"arch/arm64/boot/Image",
++#else
+ 	"bzImage",
+ 	"arch/x86/boot/bzImage",
+ 	"vmlinux",
+ 	"arch/x86/boot/vmlinux",
+ 	"linux",
++#endif
+ 	NULL
+ };
+ 
+@@ -425,6 +435,9 @@ static void check_virtualization(void)
+ 
+ 	if (__get_cpuid(1, &eax, &ebx, &ecx, &edx) && (ecx & (1 << 5)))
+ 		printf("Found support for Virtual Machine eXtensions\n");
++#elif defined(__aarch64__)
++	if (access("/dev/kvm", R_OK | W_OK) < 0)
++		fprintf(stderr, "No access to /dev/kvm, falling back to TCG\n");
+ #endif
+ }
+ 
+@@ -899,6 +912,8 @@ static int start_qemu(void)
+ {
+ 	char cwd[PATH_MAX/2], initcmd[PATH_MAX], testargs[PATH_MAX];
+ 	const char *fscmdline;
++	const char *earlycon;
++	const char *noacpi;
+ 	char cmdline[CMDLINE_MAX];
+ 	char *argv_strv[EXTRA_OPT_MAX + 64];
+ 	struct strv _cleanup_(strv_cleanup) argv = { argv_strv,
+@@ -938,18 +953,27 @@ static int start_qemu(void)
+ 	else
+ 		fscmdline = "rootfstype=virtiofs root=/dev/root";
+ 
++#if defined(__aarch64__)
++	earlycon = "earlycon";
++	noacpi = "";
++#else
++	earlycon = "earlyprintk=serial";
++	/* PCIe passthrough requires ACPI and APIC for device enumeration
++	 * and MSI interrupts.
++	 */
++	noacpi = pcie_dev ? "" : "acpi=off pci=noacpi noapic";
++#endif
++
+ 	snprintf(cmdline, sizeof(cmdline),
+-				"console=hvc0 earlyprintk=serial "
++				"console=hvc0 %s "
+ 				"no_hash_pointers=1 %s %s quiet ro init=%s "
+ 				"TESTHOME=%s TESTDBUS=%u TESTDAEMON=%u "
+ 				"TESTDBUSSESSION=%u XDG_RUNTIME_DIR=/run/user/0 "
+ 				"TESTMONITOR=%u TESTEMULATOR=%u TESTDEVS=%d "
+ 				"TESTAUTO=%u TESTAUDIO='%s' TESTARGS=\'%s\'",
++				earlycon,
+ 				fscmdline,
+-				/* PCIe passthrough requires ACPI and APIC for
+-				 * device enumeration and MSI interrupts.
+-				 */
+-				pcie_dev ? "" : "acpi=off pci=noacpi noapic",
++				noacpi,
+ 				initcmd, cwd, start_dbus, start_daemon,
+ 				start_dbus_session,
+ 				start_monitor, num_emulator, num_devs,
+@@ -965,6 +989,13 @@ static int start_qemu(void)
+ 	strv_append(&argv, "%s", qemu_binary);
+ 	strv_concat(&argv, qemu_argv);
+ 
++#if defined(__aarch64__)
++	strv_append(&argv, "-machine");
++	strv_append(&argv, "virt,gic-version=max,accel=kvm:tcg");
++
++	strv_append(&argv, "-cpu");
++	strv_append(&argv, qemu_host_cpu ? "host" : "max");
++#else
+ 	/* Interrupt remapping is required to pass through a device using
+ 	 * MSI-X, which in turn needs the split irqchip.
+ 	 */
+@@ -976,6 +1007,7 @@ static int start_qemu(void)
+ 		strv_append(&argv, "-cpu");
+ 		strv_append(&argv, "host");
+ 	}
++#endif
+ 
+ 	strv_append(&argv, "-kernel");
+ 	strv_append(&argv, "%s", kernel_image);
+@@ -999,8 +1031,10 @@ static int start_qemu(void)
+ 	}
+ 
+ 	if (pcie_dev) {
++#if !defined(__aarch64__)
+ 		strv_append(&argv, "-device");
+ 		strv_append(&argv, "intel-iommu,intremap=on");
++#endif
+ 		strv_append(&argv, "-device");
+ 		strv_append(&argv, "%s", pcie_dev);
+ 	}
+@@ -2200,8 +2234,9 @@ static void usage(void)
+ 		"\t-P, --pcie <qemu_args> Provide PCIe device\n"
+ 		"\t-q, --qemu <path>      QEMU binary\n"
+ 		"\t-H, --qemu-host-cpu    Use host CPU (requires KVM support)\n"
+-		"\t-k, --kernel <image>   Kernel bzImage, User Mode Linux\n"
+-		"\t                       binary or source tree path\n"
++		"\t-k, --kernel <image>   Kernel image or source tree path,\n"
++		"\t                       x86: bzImage or User Mode Linux\n"
++		"\t                       arm64: Image, Image.gz, vmlinuz.efi, uImage\n"
+ 		"\t-F, --virtiofs[=<path>]  Virtiofsd path or 'no'\n"
+ 		"\t-T, --time-travel      Run User Mode Linux on simulated\n"
+ 		"\t                       time, with btvirt as calendar\n"
+-- 
+2.43.0
+

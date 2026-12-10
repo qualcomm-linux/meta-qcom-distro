@@ -2,6 +2,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/${BPN}:"
 
 SRC_URI:append:qcom-distro = " \
     file://0001-Use-system-bus-instead-of-session-for-obexd.patch \
+    file://0002-tools-test-runner-Add-arm64-support-with-QEMU.patch \
 "
 
 # UTF-16/32 conversion support for OBEX Bluetooth file transfers
