@@ -1,5 +1,8 @@
 require conf/distro/sota.conf.inc
 
+# Same root= as non-sota builds; PARTLABEL needs no findfs in the initramfs
+OSTREE_KERNEL_ARGS_COMMON ?= "root=PARTLABEL=rootfs rootfstype=ext4"
+
 INITRAMFS_IMAGE = "initramfs-ostree-image"
 
 DISTRO_NAME:append = " (OTA-enabled)"
