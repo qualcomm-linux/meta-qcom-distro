@@ -30,6 +30,7 @@ RDEPENDS:${PN}-bluetooth-utils = " \
 RDEPENDS:${PN}-debug-utils = " \
     gdb \
     strace \
+    sysstat \
     valgrind \
     valgrind-massif \
     "
