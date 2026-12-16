@@ -16,7 +16,6 @@ DISTROOVERRIDES =. "${@ 'qcom-distro:' if d.getVar('DISTRO') != 'qcom-distro' el
 DISTRO_FEATURES:append = " \
     efi \
     glvnd \
-    kvm \
     minidebuginfo \
     opencl \
     overlayfs \
@@ -24,11 +23,16 @@ DISTRO_FEATURES:append = " \
     pni-names \
     polkit \
     security \
-    tpm2 \
     virtualization \
     wifi \
     x11 \
 "
+
+# TPM 2.0 and KVM support: the tpm2 and kvm distro features
+OE_FRAGMENTS += "meta-tpm/tpm2 meta-virtualization/kvm-host"
+
+# Container configuration, with the "default" container profile
+INHERIT += "meta-virt-cfg"
 
 # Use systemd init manager for system initialization.
 INIT_MANAGER = "systemd"

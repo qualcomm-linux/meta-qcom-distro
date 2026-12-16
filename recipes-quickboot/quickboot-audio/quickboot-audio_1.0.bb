@@ -7,8 +7,8 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
-AUDIOREACH_MODULE = "${@bb.utils.contains('BBFILE_COLLECTIONS', \
-        'meta-audioreach', 'file://audioreach-modules.conf', '', d)}"
+AUDIOREACH_MODULE = "${@bb.utils.have_layer('meta-audioreach', d, \
+        'file://audioreach-modules.conf', '')}"
 
 # audio-modules-common.conf lists all generic modules
 # audio-modules.conf is machine-specific and available at "files/${MACHINE}/"
