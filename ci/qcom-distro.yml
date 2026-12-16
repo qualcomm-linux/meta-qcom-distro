@@ -32,6 +32,10 @@ repos:
 
   meta-audioreach:
     url: https://github.com/AudioReach/meta-audioreach
+    patches:
+      layer-format:
+        repo: meta-qcom-distro
+        path: patches/meta-audioreach/0001-layer.conf-migrate-to-the-new-layer-format.patch
 
   meta-selinux:
     url: https://git.yoctoproject.org/meta-selinux
@@ -42,6 +46,9 @@ repos:
       libselinux-nativesdk:
         repo: meta-qcom-distro
         path: patches/selinux/0002-libselinux-enable-nativesdk.patch
+      layer-format:
+        repo: meta-qcom-distro
+        path: patches/selinux/0003-layer.conf-migrate-to-the-new-layer-format.patch
 
   meta-updater:
     url: https://github.com/uptane/meta-updater
@@ -50,9 +57,17 @@ repos:
     url: https://git.yoctoproject.org/meta-security
     layers:
       meta-tpm:
+    patches:
+      have-layer:
+        repo: meta-qcom-distro
+        path: patches/meta-security/0001-Use-bb.utils.have_layer-for-the-remaining-layer-chec.patch
 
   meta-dpdk:
     url: https://git.yoctoproject.org/meta-dpdk
+    patches:
+      layer-format:
+        repo: meta-qcom-distro
+        path: patches/meta-dpdk/0001-layer.conf-migrate-to-the-new-layer-format.patch
 
 local_conf_header:
   virtualization:
