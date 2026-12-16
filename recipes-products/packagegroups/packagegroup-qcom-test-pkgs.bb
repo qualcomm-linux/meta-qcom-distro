@@ -23,6 +23,7 @@ RDEPENDS:${PN} = "\
     rng-tools \
     sigma-dut \
     sox \
+    sysstat \
     util-linux \
     v4l-utils \
     yavta \
