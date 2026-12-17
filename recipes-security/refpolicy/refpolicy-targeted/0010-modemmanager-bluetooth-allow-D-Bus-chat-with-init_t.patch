@@ -1,0 +1,61 @@
+From 7d686b2ed739a42e57a468b18153f60c83cabb29 Mon Sep 17 00:00:00 2001
+From: Saurav Kumar <sauravk@qti.qualcomm.com>
+Date: Thu, 17 Dec 2026 15:28:55 +0530
+Subject: [PATCH] modemmanager, bluetooth: allow D-Bus chat with init_t
+
+Session managers such as WirePlumber can run as a system-wide systemd
+service. Policy has no domain transition for that case, so the service
+stays in init_t.
+
+ModemManager and BlueZ cannot send D-Bus method replies to init_t. The
+denial is logged by dbus-daemon:
+
+  avc: denied { send_msg } for msgtype=method_return
+  scontext=system_u:system_r:modemmanager_t:s0
+  tcontext=system_u:system_r:init_t:s0 tclass=dbus
+
+  avc: denied { send_msg } for msgtype=method_return
+  scontext=system_u:system_r:bluetooth_t:s0
+  tcontext=system_u:system_r:init_t:s0 tclass=dbus
+
+The caller waits for the D-Bus timeout instead. WirePlumber 0.5.19
+crashes after its ModemManager connection times out. It restarts about
+every 25 seconds, so no default sink or source is ever selected.
+
+Allow modemmanager_t and bluetooth_t to chat with init_t over D-Bus.
+
+Upstream-Status: Pending
+
+Signed-off-by: Saurav Kumar <sauravk@qti.qualcomm.com>
+---
+ policy/modules/services/bluetooth.te    | 1 +
+ policy/modules/services/modemmanager.te | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/policy/modules/services/bluetooth.te b/policy/modules/services/bluetooth.te
+index ceb42d1..bb84b1e 100644
+--- a/policy/modules/services/bluetooth.te
++++ b/policy/modules/services/bluetooth.te
+@@ -136,6 +136,7 @@ userdom_dontaudit_search_user_home_dirs(bluetooth_t)
+ optional_policy(`
+ 	dbus_system_bus_client(bluetooth_t)
+ 	dbus_connect_system_bus(bluetooth_t)
++	init_dbus_chat(bluetooth_t)
+ 	init_dbus_send_script(bluetooth_t)
+ 
+ 	optional_policy(`
+diff --git a/policy/modules/services/modemmanager.te b/policy/modules/services/modemmanager.te
+index c5eb8d8..1a750de 100644
+--- a/policy/modules/services/modemmanager.te
++++ b/policy/modules/services/modemmanager.te
+@@ -50,6 +50,7 @@ logging_send_syslog_msg(modemmanager_t)
+ 
+ optional_policy(`
+ 	dbus_system_domain(modemmanager_t, modemmanager_exec_t)
++	init_dbus_chat(modemmanager_t)
+ 
+ 	optional_policy(`
+ 		devicekit_dbus_chat_power(modemmanager_t)
+-- 
+2.34.1
+
