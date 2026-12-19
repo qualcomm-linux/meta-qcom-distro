@@ -6,6 +6,8 @@ DISTRO_EXTRA_RDEPENDS:append = " packagegroup-core-selinux"
 
 DEFAULT_ENFORCING ?= "enforcing"
 
+PREFERRED_PROVIDER_virtual/refpolicy ?= "refpolicy-targeted"
+
 # Use refpolicy instead of swtpm's bundled SELinux policy.
 #
 # Upstream meta-security submission:
