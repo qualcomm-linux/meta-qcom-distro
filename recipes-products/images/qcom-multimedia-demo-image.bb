@@ -5,5 +5,5 @@ SUMMARY = "Feature rich Weston Wayland image with support for browser and other 
 EXCLUDE_FROM_WORLD = "1"
 
 CORE_IMAGE_BASE_INSTALL += " \
-    ${@bb.utils.contains('BBFILE_COLLECTIONS', 'chromium-browser-layer', 'chromium-ozone-wayland', '', d)} \
+    ${@bb.utils.have_layer('chromium-browser-layer', d, 'chromium-ozone-wayland', '')} \
 "
