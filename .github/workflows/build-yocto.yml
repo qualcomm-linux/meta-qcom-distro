@@ -295,6 +295,7 @@ jobs:
                 name: qcom-distro-multimedia-demo-image
                 yamlfile: ':ci/qcom-distro-multimedia-demo-image.yml'
                 profile: weekly
+                timeout_minutes: 720
             kernel:
                 type: default
                 dirname: ""
@@ -304,6 +305,7 @@ jobs:
                 name: qcom-distro-multimedia-demo-image
                 yamlfile: ':ci/qcom-distro-multimedia-demo-image.yml'
                 profile: weekly
+                timeout_minutes: 720
             kernel:
                 type: default
                 dirname: ""
@@ -313,6 +315,7 @@ jobs:
                 name: qcom-distro-multimedia-demo-image
                 yamlfile: ':ci/qcom-distro-multimedia-demo-image.yml'
                 profile: weekly
+                timeout_minutes: 720
             kernel:
                 type: default
                 dirname: ""
@@ -382,6 +385,9 @@ jobs:
       kernel_dirname: ${{matrix.kernel.dirname}}
       cache_dir: ${{ needs.compile-env.outputs.CACHE_DIR }}
       profile: ${{ inputs.profile }}
+      # Job timeout; defaults to 8h, entries can raise it with
+      # distro.timeout_minutes (the demo images use 12h).
+      timeout_minutes: ${{ matrix.distro.timeout_minutes || 480 }}
 
   publish_summary:
     needs: [compile_stage3, compile_sdk]
