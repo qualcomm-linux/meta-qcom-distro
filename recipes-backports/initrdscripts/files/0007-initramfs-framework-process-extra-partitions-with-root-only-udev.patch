@@ -1,0 +1,105 @@
+From 9b4a0f9a7af892eaebbdb7fa14657ca2e1c7774f Mon Sep 17 00:00:00 2001
+From: Wenwen Fu <wenwfu@qti.qualcomm.com>
+Date: Tue, 8 Dec 2026 14:45:11 +0800
+Subject: [PATCH] initramfs-framework: process extra partitions with root-only
+ udev
+
+With initramfs.udev-root-only=1 only the root partition is processed in
+the initramfs, so other partitions needed early after switch_root, such
+as the ESP, wait for the coldplug of the real root.
+
+Add initramfs.udev-root-only-extra=<entry>[,<entry>...], where an entry
+is PARTLABEL=<label> or PARTUUID=<uuid>. The listed partitions are added
+to the root trigger, so they are processed in parallel with root without
+another udevadm call or wait. A missing extra partition does not cause
+the full coldplug fallback.
+
+The initramfs has no systemd udev rules, so with
+initramfs.udev-root-only=1 also write a rule to /etc/udev/rules.d in the
+initramfs that tags the processed partitions for systemd. The udev
+database in /run is kept across switch_root, so systemd sees them as
+ready as soon as it starts, while the rule file is discarded with the
+initramfs. Whole dm and md devices are left to the rules of the real
+root.
+
+Enable it on the kernel command line, for example:
+initramfs.udev-root-only=1 initramfs.udev-root-only-extra=PARTLABEL=efi
+
+Tested on rb3gen2-core-kit (systemd 259, UFS) with root=LABEL=otaroot
+and initramfs.udev-root-only=1, with and without
+initramfs.udev-root-only-extra=PARTLABEL=efi (average of 3-4 boots;
+"userspace start" is the time from kernel start to switch_root, the
+other rows are relative to it):
+
+                      without extra   with extra   delta
+  userspace start         1.20s          1.23s     +0.03s
+  ESP device ready        3.46s          0.77s     -2.69s
+  local-fs.target         3.69s          2.18s     -1.51s
+  sysinit.target          3.94s          2.65s     -1.29s
+
+AI-Generated: Uses Claude Code
+Signed-off-by: Wenwen Fu <wenwfu@qti.qualcomm.com>
+Upstream-Status: Submitted [https://patchwork.yoctoproject.org/project/oe-core/patch/20261208065440.3923312-1-wenwfu@qti.qualcomm.com/]
+---
+ .../initrdscripts/initramfs-framework/udev    | 41 ++++++++++++++++++-
+ 1 file changed, 39 insertions(+), 2 deletions(-)
+
+diff --git a/udev b/udev
+index 85c5ba1178..8eeee1ec40 100644
+--- a/udev
++++ b/udev
+@@ -66,8 +66,35 @@ udev_trigger_root_device() {
+ 	# udevadm succeeds even when no devices match, so check its dry-run output.
+ 	[ -n "$root_devices" ] || return 1
+ 
+-	udevadm trigger --subsystem-match=block \
+-		"--property-match=$root_match" --action=add || return 1
++	# Repeated --property-match options are ORed, so the partitions listed
++	# in initramfs.udev-root-only-extra are triggered together with root.
++	# They are not part of the dry-run above, so a missing one does not
++	# cause the full coldplug fallback.
++	set -- "--property-match=$root_match"
++	extra=${bootparam_initramfs_udev_root_only_extra:-}
++	while [ -n "$extra" ]; do
++		item=${extra%%,*}
++		if [ "$item" = "$extra" ]; then
++			extra=
++		else
++			extra=${extra#*,}
++		fi
++		case "$item" in
++			PARTLABEL=?*)
++				set -- "$@" "--property-match=PARTNAME=${item#PARTLABEL=}"
++				;;
++			PARTUUID=?*)
++				set -- "$@" "--property-match=PARTUUID=${item#PARTUUID=}"
++				;;
++			"")
++				;;
++			*)
++				msg "WARNING: Ignoring unsupported initramfs.udev-root-only-extra entry '$item'"
++				;;
++		esac
++	done
++
++	udevadm trigger --subsystem-match=block "$@" --action=add || return 1
+ 
+ 	return 0
+ }
+@@ -81,6 +108,16 @@ udev_run() {
+ 	# Workaround if console=null, systemd-udevd needs valid stdin, stdout and stderr to work
+ 	sh -c "exec 4< /dev/console" || { exec 0> /dev/null; exec 1> /dev/null; exec 2> /dev/null; }
+ 
++	if [ "${bootparam_initramfs_udev_root_only:-}" = "1" ]; then
++		# systemd's udev rules are not in the initramfs, so tag the
++		# partitions processed here for systemd. The udev database is kept
++		# across switch_root, so systemd plugs their device units as soon as
++		# it starts instead of after the coldplug of the real root.
++		mkdir -p /etc/udev/rules.d
++		echo 'SUBSYSTEM=="block", ACTION=="add|change", ENV{DEVTYPE}=="partition", TAG+="systemd"' \
++			> /etc/udev/rules.d/99-initramfs-udev-root-only.rules
++	fi
++
+ 	$_UDEV_DAEMON --daemon
+ 	if [ "${bootparam_initramfs_udev_root_only:-}" = "1" ] &&
+ 	   udev_trigger_root_device; then
