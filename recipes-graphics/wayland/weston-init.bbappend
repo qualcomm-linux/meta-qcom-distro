@@ -28,6 +28,18 @@ do_install:append:qcom-distro() {
         ${D}${nonarch_libdir}/tmpfiles.d/weston.conf
 }
 
+# Backport of oe-core commit 5eceb309f0 ("weston-init: add PACKAGECONFIG to
+# skip the per-user service manager"). Drop once it is in all supported
+# oe-core branches.
+PACKAGECONFIG[no-user-manager] = ",,"
+
+do_install:append:qcom-distro() {
+    if [ "${@bb.utils.filter('DISTRO_FEATURES', 'pam', d)}" ] && \
+       [ "${@bb.utils.contains('PACKAGECONFIG', 'no-user-manager', 'yes', 'no', d)}" = "yes" ]; then
+        sed -i -e 's/class=user /class=user-light /' ${D}${sysconfdir}/pam.d/weston-autologin
+    fi
+}
+
 FILES:${PN}:append:qcom-distro = " \
     ${datadir}/backgrounds/qcom-background.png \
     ${systemd_unitdir}/system/weston.service.d/weston-groups.conf \
