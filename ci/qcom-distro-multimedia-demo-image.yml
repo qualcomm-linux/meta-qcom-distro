@@ -8,6 +8,7 @@ header:
 repos:
   meta-browser:
     branch: master
+    commit: 933a748df32a3887fcbf4c805b9c888324e77399
     url: https://github.com/OSSystems/meta-browser
     layers:
       meta-chromium:
