@@ -31,6 +31,7 @@ RDEPENDS:${PN}-debug-utils = " \
     gdb \
     strace \
     valgrind \
+    valgrind-massif \
     "
 
 RDEPENDS:${PN}-filesystem-utils = " \
