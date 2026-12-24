@@ -14,11 +14,11 @@ RDEPENDS:${PN} = "\
     iperf3 \
     iproute2 \
     libkcapi \
+    libpulse-utils \
     lmbench \
     media-ctl \
     opencv-apps \
     openssh-sftp-server \
-    pulseaudio-misc \
     python3-dbus \
     rng-tools \
     sigma-dut \

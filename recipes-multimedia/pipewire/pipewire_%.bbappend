@@ -1,5 +1,15 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
 
+# OE-Core's pipewire leaves out the options that need recipes from
+# meta-oe, which this layer has, so enable the ones meta-oe's recipe did.
+PACKAGECONFIG:append:class-target:qcom-distro = " \
+    ${@bb.utils.contains('DISTRO_FEATURES', 'bluetooth', 'bluez-opus bluez-aptx', '', d)} \
+    ${@bb.utils.contains('DISTRO_FEATURES', 'bluetooth', bb.utils.contains('LICENSE_FLAGS_ACCEPTED', 'commercial', 'bluez-aac', '', d), '', d)} \
+    jack libcamera libusb pulseaudio webrtc-echo-cancelling \
+"
+# The pulseaudio recipe is gone; libpulse is the client library it built.
+PACKAGECONFIG[pulseaudio] = "-Dlibpulse=enabled,-Dlibpulse=disabled,libpulse,,${MLPREFIX}pipewire-pulse"
+
 SRC_URI:append:qcom-distro = " file://dmaheap.conf"
 SRC_URI:append:qcom-distro = " file://pipewire-telephony-dbus.conf"
 SRC_URI:append:qcom-distro = " file://rlimits.conf"

@@ -19,6 +19,7 @@ CORE_IMAGE_BASE_INSTALL += " \
     libcamera \
     libcamera-gst \
     libdrm-tests \
+    libpulse-utils \
     ${@bb.utils.contains('DISTRO_FEATURES', 'virtualization', 'packagegroup-container', '', d)} \
     packagegroup-qcom-benchmark \
     packagegroup-qcom-quickboot \
@@ -27,11 +28,10 @@ CORE_IMAGE_BASE_INSTALL += " \
     packagegroup-qcom-utilities-gpu-utils \
     pipewire \
     pipewire-alsa \
-    pipewire-modules-meta \
+    pipewire-modules \
     pipewire-pulse \
     pipewire-spa-tools \
     pipewire-tools \
-    pulseaudio-pactl \
     quickboot-camera-camss \
     tensorflow-lite-tools \
     thermald \
