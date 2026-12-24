@@ -29,6 +29,12 @@ repos:
       audit:
         repo: meta-qcom-distro
         path: patches/meta-openembedded/0002-audit-fix-auditd-startup-with-SELinux-and-volatile-v.patch
+      py7zr-pycryptodome:
+        repo: meta-qcom-distro
+        path: patches/meta-openembedded/0003-python3-py7zr-Use-pycryptodome-instead-of-pycryptodo.patch
+      pyjks-pycryptodome:
+        repo: meta-qcom-distro
+        path: patches/meta-openembedded/0004-python3-pyjks-Use-pycryptodome-instead-of-pycryptodo.patch
 
   meta-ai:
     url: https://github.com/qualcomm-linux/meta-ai
