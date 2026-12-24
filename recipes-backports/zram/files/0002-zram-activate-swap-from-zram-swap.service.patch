@@ -1,0 +1,81 @@
+From 6db9025c0b6e57f060aa8349cbb83325d7497cda Mon Sep 17 00:00:00 2001
+From: Wenwen Fu <wenwfu@qti.qualcomm.com>
+Date: Thu, 24 Dec 2026 13:42:14 +0800
+Subject: [PATCH] zram: activate swap from zram-swap.service
+
+Commit 501df47c33 ("zram: properly implement systemd service") moved
+swapon into dev-zram0.swap. Because it names /dev/zram0, systemd orders
+it after dev-zram0.device, which only appears once udev has processed a
+zram0 uevent. zram-swap-init has already written the swap signature by
+then, but udevd may not be running yet and the event is queued behind
+coldplug, so swap.target and local-fs.target wait for nothing; the
+trigger added in commit edf6748ada ("zram: trigger udev after
+initializing swap") only helps once udevd is up. Run swapon from
+zram-swap.service instead and drop dev-zram0.swap, the trigger and the
+udev dependency. systemd still creates dev-zram0.swap from /proc/swaps,
+so status queries and ordering against it keep working.
+
+swapoff closes the device after writing, and the resulting udev probe
+can keep it open long enough for the reset in zram-swap-deinit to fail
+with EBUSY, so retry the reset for up to 5 s.
+
+On rb3gen2-core-kit, over six alternating boots, the median time from
+PID1 start to swap.target went from 1.28 s to 0.73 s and to
+local-fs.target from 1.33 s to 0.91 s. Repeated stop/start and reboots
+leave swap off and the device reset.
+
+AI-Generated: Uses Claude Code (Claude Opus 5.6)
+Signed-off-by: Wenwen Fu <wenwfu@qti.qualcomm.com>
+Signed-off-by: Khem Raj <khem.raj@oss.qualcomm.com>
+Upstream-Status: Backport [https://github.com/openembedded/meta-openembedded/commit/6db9025c0b6e57f060aa8349cbb83325d7497cda]
+---
+ zram-swap-deinit  | 12 ++++++++++--
+ zram-swap.service |  9 +++++++--
+ 2 files changed, 17 insertions(+), 4 deletions(-)
+
+diff --git a/zram-swap-deinit b/zram-swap-deinit
+index 46248c401b..2a7980e6f4 100755
+--- a/zram-swap-deinit
++++ b/zram-swap-deinit
+@@ -13,7 +13,15 @@ if [ ! -d $sysblockdev ]; then
+     exit 1
+ fi
+ 
++# swapoff closes the device after writing, so udev may briefly hold it open
++# to re-probe it. Reset returns EBUSY until that finishes; retry for up to 5s.
+ # zramctl -r is not suitable as it also removes the actual device. Recreating
+ # it is non-trivial, especially if not /dev/zram0 is used...
+-echo 1 > ${sysblockdev}/reset
+-
++i=0
++until echo 1 > ${sysblockdev}/reset 2>/dev/null; do
++    i=$((i + 1))
++    if [ $i -ge 50 ]; then
++        echo 1 > ${sysblockdev}/reset
++    fi
++    sleep 0.1
++done
+diff --git a/zram-swap.service b/zram-swap.service
+index 502a560ab6..217fb6575d 100644
+--- a/zram-swap.service
++++ b/zram-swap.service
+@@ -1,12 +1,17 @@
+ [Unit]
+ Description=Create compressed swap in memory using zram
+ DefaultDependencies=no
++Conflicts=shutdown.target
++Before=swap.target shutdown.target
+ 
+ [Service]
+ Type=oneshot
+ RemainAfterExit=yes
+ TimeoutStartSec=30sec
+ ExecStart=@LIBEXECDIR@/zram-swap-init /dev/zram0
+-# Trigger device discovery after the swap signature is written.
+-ExecStartPost=-@BASE_BINDIR@/udevadm trigger --action=change /sys/block/zram0
++ExecStartPost=@BASE_SBINDIR@/swapon /dev/zram0
++ExecStop=-@BASE_SBINDIR@/swapoff /dev/zram0
+ ExecStop=@LIBEXECDIR@/zram-swap-deinit /dev/zram0
++
++[Install]
++WantedBy=swap.target
