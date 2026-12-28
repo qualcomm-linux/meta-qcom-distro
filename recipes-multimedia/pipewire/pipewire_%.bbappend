@@ -3,6 +3,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
 SRC_URI:append:qcom-distro = " file://dmaheap.conf"
 SRC_URI:append:qcom-distro = " file://pipewire-telephony-dbus.conf"
 SRC_URI:append:qcom-distro = " file://rlimits.conf"
+SRC_URI:append:qcom-distro = " file://0001-pipewire-compress-offload.patch"
 
 do_install:append:qcom-distro() {
     install -d ${D}${systemd_system_unitdir}/pipewire.service.d
