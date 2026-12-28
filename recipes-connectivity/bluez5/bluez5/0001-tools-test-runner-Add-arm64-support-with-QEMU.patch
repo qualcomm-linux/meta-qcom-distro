@@ -1,0 +1,293 @@
+From 8615375f6eede93db308bd530dcae3ca1093d693 Mon Sep 17 00:00:00 2001
+From: Zijun Hu <zijun.hu@oss.qualcomm.com>
+Date: Thu, 3 Dec 2026 04:09:43 -0800
+Subject: [PATCH] tools/test-runner: Add arm64 support with QEMU
+
+Add arm64 support by:
+- Using qemu-system-aarch64 with the virt machine to boot an arm64
+  guest kernel
+- Passing -cpu max or host, as the default virt CPU is 32-bit
+- Using earlycon and leaving out the x86-only options
+- Warning when /dev/kvm is not accessible, as QEMU then falls back
+  to TCG
+- Documenting that test-runner must be built for an architecture
+  compatible with both the host and the guest kernel
+
+Assisted-by: Claude:claude-opus-5-5
+
+Upstream-Status: Backport [https://git.kernel.org/pub/scm/bluetooth/bluez.git/commit/?id=8615375f6eede93db308bd530dcae3ca1093d693]
+Signed-off-by: Zijun Hu <zijun.hu@oss.qualcomm.com>
+---
+ doc/test-runner.rst | 18 ++++++++++-------
+ tools/test-runner.c | 49 ++++++++++++++++++++++++++++++++++++++-------
+ 2 files changed, 53 insertions(+), 14 deletions(-)
+
+diff --git a/doc/test-runner.rst b/doc/test-runner.rst
+index b5876e4f5108..35dee021d8a0 100644
+--- a/doc/test-runner.rst
++++ b/doc/test-runner.rst
+@@ -21,34 +21,38 @@ OPTIONS
+ :-m/--monitor: Start btmon
+ :-l/--emulator[=num]: Start btvirt
+ :-A/-audio[=path]: Start audio server
+ :-u/--unix[=path]: Provide serial device
+ :-U/--usb=<qemu_args>: Provide USB device
+ :-P/--pcie=<qemu_args>: Provide PCIe device
+ :-q/--qemu=<path>: QEMU binary
+ :-H/--qemu-host-cpu: Use host CPU (requires KVM support)
+-:-k/--kernel=<image>: Kernel image (bzImage) or User Mode Linux binary
++:-k/--kernel=<image>: Kernel image or source tree path:
++
++    | x86: bzImage or User Mode Linux binary
++    | arm64: Image, Image.gz, vmlinuz.efi, uImage
+ :-F/--virtiofs[=<path>]: Path to virtiofsd, or no to disable virtio-fs
+ :-T/--time-travel: Run a User Mode Linux kernel on simulated time, with
+     btvirt as time travel calendar (default if the kernel supports it)
+ :-R/--real-time: Run a User Mode Linux kernel on real time
+ :-o/--option=<opt>: Additional argument passed to QEMU, or kernel
+     parameter with User Mode Linux
+ :-h/--help: Show help options
+ 
+ ARCHITECTURE
+ ============
+ 
+-**test-runner(1)** is both the launcher and the guest ``init``.  When run
+-normally it builds a QEMU command line and starts QEMU, replacing itself
+-with it unless it has to stay around to clean up after a ``virtiofsd`` or
+-a passed-through PCIe device.  The same binary is re-executed inside the
+-guest as PID 1, where it sets up the sandbox and runs the requested
+-command::
++**test-runner(1)** is both the launcher and the guest ``init``, so it must
++be built for an architecture compatible with both the host and the guest
++kernel, and fails otherwise.  When run normally it builds a QEMU command
++line and starts QEMU, replacing itself with it unless it has to stay
++around to clean up after a ``virtiofsd`` or a passed-through PCIe device.
++The same binary is re-executed inside the guest as PID 1, where it sets
++up the sandbox and runs the requested command::
+ 
+     ┌────────────────────────────────────────────────────────┐
+     │ test-runner (launcher)                                 │
+     │   ├ virtiofsd (optional)  ←─── vhost-user ───┐         │
+     │   └ qemu                                     │         │
+     │      ┌──── guest ─────────────────────────────┴─────┐  │
+     │      │ kernel (bzImage), init=test-runner           │  │
+     │      │   ├ prepare_sandbox()                        │  │
+diff --git a/tools/test-runner.c b/tools/test-runner.c
+index fcf9621c3505..3c3c21269984 100644
+--- a/tools/test-runner.c
++++ b/tools/test-runner.c
+@@ -128,20 +128,25 @@ static void strv_cleanup(struct strv *s)
+ 
+ 	for (i = 0; i < s->i; ++i)
+ 		free(s->strv[i]);
+ 
+ 	memset(s, 0, sizeof(*s));
+ }
+ 
+ static const char *qemu_table[] = {
++#if defined(__aarch64__)
++	"qemu-system-aarch64",
++	"/usr/bin/qemu-system-aarch64",
++#else
+ 	"qemu-system-x86_64",
+ 	"qemu-system-i386",
+ 	"/usr/bin/qemu-system-x86_64",
+ 	"/usr/bin/qemu-system-i386",
++#endif
+ 	NULL
+ };
+ 
+ static const char *find_qemu(void)
+ {
+ 	int i;
+ 
+ 	for (i = 0; qemu_table[i]; i++) {
+@@ -150,21 +155,26 @@ static const char *find_qemu(void)
+ 		if (!stat(qemu_table[i], &st))
+ 			return qemu_table[i];
+ 	}
+ 
+ 	return NULL;
+ }
+ 
+ static const char *kernel_table[] = {
++#if defined(__aarch64__)
++	"Image",
++	"arch/arm64/boot/Image",
++#else
+ 	"bzImage",
+ 	"arch/x86/boot/bzImage",
+ 	"vmlinux",
+ 	"arch/x86/boot/vmlinux",
+ 	"linux",
++#endif
+ 	NULL
+ };
+ 
+ /* A User Mode Linux kernel is an executable with the .uml.setup.init
+  * section, through which it registers its command line options.
+  */
+ static bool is_uml_kernel(const char *path)
+ {
+@@ -420,16 +430,19 @@ static char *const qemu_envp[] = {
+ 
+ static void check_virtualization(void)
+ {
+ #ifdef HAVE_GET_CPUID
+ 	unsigned int eax, ebx, ecx, edx;
+ 
+ 	if (__get_cpuid(1, &eax, &ebx, &ecx, &edx) && (ecx & (1 << 5)))
+ 		printf("Found support for Virtual Machine eXtensions\n");
++#elif defined(__aarch64__)
++	if (access("/dev/kvm", R_OK | W_OK) < 0)
++		fprintf(stderr, "No access to /dev/kvm, falling back to TCG\n");
+ #endif
+ }
+ 
+ #define PCI_DEVICES_PATH "/sys/bus/pci/devices"
+ 
+ static char pcie_bdf[16];
+ static char pcie_driver[64];
+ 
+@@ -894,16 +907,18 @@ static void qemu_signal(int sig)
+ 	if (qemu_pid > 0)
+ 		kill(qemu_pid, sig);
+ }
+ 
+ static int start_qemu(void)
+ {
+ 	char cwd[PATH_MAX/2], initcmd[PATH_MAX], testargs[PATH_MAX];
+ 	const char *fscmdline;
++	const char *earlycon;
++	const char *noacpi;
+ 	char cmdline[CMDLINE_MAX];
+ 	char *argv_strv[EXTRA_OPT_MAX + 64];
+ 	struct strv _cleanup_(strv_cleanup) argv = { argv_strv,
+ 							ARRAY_SIZE(argv_strv) };
+ 	struct rootfs _cleanup_(rootfs_cleanup) rootfs = {{0}};
+ 	int i, pos, status = 0;
+ 	pid_t pid;
+ 
+@@ -933,54 +948,71 @@ static int start_qemu(void)
+ 	}
+ 
+ 	if (!virtiofsd)
+ 		fscmdline = "rootfstype=9p "
+ 				"rootflags=trans=virtio,version=9p2000.u";
+ 	else
+ 		fscmdline = "rootfstype=virtiofs root=/dev/root";
+ 
++#if defined(__aarch64__)
++	earlycon = "earlycon";
++	noacpi = "";
++#else
++	earlycon = "earlyprintk=serial";
++	/* PCIe passthrough requires ACPI and APIC for device enumeration
++	 * and MSI interrupts.
++	 */
++	noacpi = pcie_dev ? "" : "acpi=off pci=noacpi noapic";
++#endif
++
+ 	snprintf(cmdline, sizeof(cmdline),
+-				"console=hvc0 earlyprintk=serial "
++				"console=hvc0 %s "
+ 				"no_hash_pointers=1 %s %s quiet ro init=%s "
+ 				"TESTHOME=%s TESTDBUS=%u TESTDAEMON=%u "
+ 				"TESTDBUSSESSION=%u XDG_RUNTIME_DIR=/run/user/0 "
+ 				"TESTMONITOR=%u TESTEMULATOR=%u TESTDEVS=%d "
+ 				"TESTAUTO=%u TESTAUDIO='%s' TESTARGS=\'%s\'",
++				earlycon,
+ 				fscmdline,
+-				/* PCIe passthrough requires ACPI and APIC for
+-				 * device enumeration and MSI interrupts.
+-				 */
+-				pcie_dev ? "" : "acpi=off pci=noacpi noapic",
++				noacpi,
+ 				initcmd, cwd, start_dbus, start_daemon,
+ 				start_dbus_session,
+ 				start_monitor, num_emulator, num_devs,
+ 				run_auto, audio_server ? audio_server : "",
+ 				testargs);
+ 
+ 	/* Make sure qemu_binary is not null */
+ 	if (!qemu_binary) {
+ 		fprintf(stderr, "No QEMU binary is set\n");
+ 		return EXIT_FAILURE;
+ 	}
+ 
+ 	strv_append(&argv, "%s", qemu_binary);
+ 	strv_concat(&argv, qemu_argv);
+ 
++#if defined(__aarch64__)
++	strv_append(&argv, "-machine");
++	strv_append(&argv, "virt,gic-version=max,accel=kvm:tcg");
++
++	strv_append(&argv, "-cpu");
++	strv_append(&argv, qemu_host_cpu ? "host" : "max");
++#else
+ 	/* Interrupt remapping is required to pass through a device using
+ 	 * MSI-X, which in turn needs the split irqchip.
+ 	 */
+ 	strv_append(&argv, "-machine");
+ 	strv_append(&argv, "type=q35,accel=kvm:tcg%s",
+ 			pcie_dev ? ",kernel-irqchip=split" : "");
+ 
+ 	if (qemu_host_cpu) {
+ 		strv_append(&argv, "-cpu");
+ 		strv_append(&argv, "host");
+ 	}
++#endif
+ 
+ 	strv_append(&argv, "-kernel");
+ 	strv_append(&argv, "%s", kernel_image);
+ 	strv_append(&argv, "-append");
+ 	strv_append(&argv, "%s", cmdline);
+ 
+ 	coverage_setup(&argv, cwd);
+ 
+@@ -994,18 +1026,20 @@ static int start_qemu(void)
+ 	if (usb_dev) {
+ 		strv_append(&argv, "-device");
+ 		strv_append(&argv, "qemu-xhci");
+ 		strv_append(&argv, "-device");
+ 		strv_append(&argv, "%s", usb_dev);
+ 	}
+ 
+ 	if (pcie_dev) {
++#if !defined(__aarch64__)
+ 		strv_append(&argv, "-device");
+ 		strv_append(&argv, "intel-iommu,intremap=on");
++#endif
+ 		strv_append(&argv, "-device");
+ 		strv_append(&argv, "%s", pcie_dev);
+ 	}
+ 
+ 	if (!rootfs_setup(&rootfs, &argv))
+ 		return EXIT_FAILURE;
+ 
+ 	for (i = 0; i < num_extra_opts; ++i)
+@@ -2195,18 +2229,19 @@ static void usage(void)
+ 		"\t-m, --monitor          Start btmon\n"
+ 		"\t-l, --emulator[=num]   Start btvirt\n"
+ 		"\t-A, --audio[=path]     Start audio server\n"
+ 		"\t-u, --unix[=path]      Provide serial device\n"
+ 		"\t-U, --usb <qemu_args>  Provide USB device\n"
+ 		"\t-P, --pcie <qemu_args> Provide PCIe device\n"
+ 		"\t-q, --qemu <path>      QEMU binary\n"
+ 		"\t-H, --qemu-host-cpu    Use host CPU (requires KVM support)\n"
+-		"\t-k, --kernel <image>   Kernel bzImage, User Mode Linux\n"
+-		"\t                       binary or source tree path\n"
++		"\t-k, --kernel <image>   Kernel image or source tree path,\n"
++		"\t                       x86: bzImage or User Mode Linux\n"
++		"\t                       arm64: Image, Image.gz, vmlinuz.efi, uImage\n"
+ 		"\t-F, --virtiofs[=<path>]  Virtiofsd path or 'no'\n"
+ 		"\t-T, --time-travel      Run User Mode Linux on simulated\n"
+ 		"\t                       time, with btvirt as calendar\n"
+ 		"\t                       (default if supported)\n"
+ 		"\t-R, --real-time        Run User Mode Linux on real time\n"
+ 		"\t-o, --option <opt>     Additional argument passed to QEMU,\n"
+ 		"\t                       or kernel parameter with User\n"
+ 		"\t                       Mode Linux\n"
+-- 
+2.34.1
+
