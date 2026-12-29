@@ -30,6 +30,12 @@ CORE_IMAGE_BASE_INSTALL += " \
     quickboot-camera-readiness-camx \
 "
 
+# qwes is only built for the SoCs it ships trusted applications for.
+CORE_IMAGE_BASE_INSTALL:append:qcm6490 = " qwes"
+CORE_IMAGE_BASE_INSTALL:append:qcs615 = " qwes"
+CORE_IMAGE_BASE_INSTALL:append:qcs8300 = " qwes"
+CORE_IMAGE_BASE_INSTALL:append:qcs9100 = " qwes"
+
 CORE_IMAGE_BASE_INSTALL:append = " \
     ${@bb.utils.contains('BBFILE_COLLECTIONS', 'meta-audioreach', ' packagegroup-audioreach', '', d)} \
 "
