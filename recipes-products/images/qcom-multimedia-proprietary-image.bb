@@ -31,7 +31,7 @@ CORE_IMAGE_BASE_INSTALL += " \
 "
 
 CORE_IMAGE_BASE_INSTALL:append = " \
-    ${@bb.utils.contains('BBFILE_COLLECTIONS', 'meta-audioreach', ' packagegroup-audioreach', '', d)} \
+    ${@bb.utils.have_layer('meta-audioreach', d, ' packagegroup-audioreach', '')} \
 "
 
 TOOLCHAIN_HOST_TASK:append = " nativesdk-protobuf-compiler"

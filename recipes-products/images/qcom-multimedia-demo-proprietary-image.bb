@@ -5,5 +5,5 @@ SUMMARY = "Image Built on top of multimedia proprietary image to support browser
 EXCLUDE_FROM_WORLD = "1"
 
 CORE_IMAGE_BASE_INSTALL += " \
-    ${@bb.utils.contains('BBFILE_COLLECTIONS', 'chromium-browser-layer', 'chromium-ozone-wayland', '', d)} \
+    ${@bb.utils.have_layer('meta-chromium', d, 'chromium-ozone-wayland', '')} \
 "
