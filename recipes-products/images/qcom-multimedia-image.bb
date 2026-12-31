@@ -32,6 +32,8 @@ CORE_IMAGE_BASE_INSTALL += " \
     pipewire-spa-tools \
     pipewire-tools \
     pulseaudio-pactl \
+    pipewire-spa-plugins-bluez5 \
+    pipewire-spa-plugins-codec-bluez5-lc3 \
     quickboot-camera-camss \
     tensorflow-lite-tools \
     thermald \
